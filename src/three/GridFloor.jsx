@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { useStore, selectOccupiedKeys } from '../state/store'
+import { useStore, computeOccupiedKeys } from '../state/store'
 import { getFurnitureTypeById } from '../data/furnitureCatalog'
 import {
   cellsAreFree,
@@ -45,10 +45,12 @@ function CellSquare({ gridInfo, row, col, color, opacity, layer }) {
   )
 }
 
-export default function GridFloor({ armedTypeId, onPlaced }) {
+export default function GridFloor({ armedTypeId, movingInstanceId, onDone }) {
   const gridInfo = useStore((s) => s.gridInfo)
   const placeFurniture = useStore((s) => s.placeFurniture)
-  const occupiedKeys = useStore(selectOccupiedKeys)
+  const moveInstance = useStore((s) => s.moveInstance)
+  const placedFurniture = useStore((s) => s.placedFurniture)
+  const occupiedKeys = useStore((s) => computeOccupiedKeys(s.placedFurniture, movingInstanceId))
   const [hoveredCell, setHoveredCell] = useState(null)
   const [invalidFlash, setInvalidFlash] = useState(null)
   const flashTimeoutRef = useRef(null)
@@ -60,18 +62,29 @@ export default function GridFloor({ armedTypeId, onPlaced }) {
 
   if (!gridInfo) return null
 
-  const armedType = armedTypeId ? getFurnitureTypeById(armedTypeId) : null
+  // Dos modos mutuamente excluyentes: colocar una instancia nueva desde el
+  // catálogo, o reubicar una ya colocada (ver spec sección 8, con la
+  // extensión de "mover" agregada sobre ese mismo mecanismo de snap-to-grid).
+  const movingInstance = movingInstanceId
+    ? placedFurniture.find((f) => f.id === movingInstanceId)
+    : null
+  const movingType = movingInstance ? getFurnitureTypeById(movingInstance.typeId) : null
+  const armedType = !movingInstance && armedTypeId ? getFurnitureTypeById(armedTypeId) : null
+
+  const activeFootprint = armedType?.footprint ?? movingType?.footprint ?? null
+  const activeRotation = movingInstance ? movingInstance.rotation : 0
+  const isActive = Boolean(armedType || movingInstance)
 
   const previewCells = (() => {
-    if (!armedType || !hoveredCell) return null
-    const cells = getOccupiedCells(hoveredCell, armedType.footprint, 0)
+    if (!isActive || !hoveredCell || !activeFootprint) return null
+    const cells = getOccupiedCells(hoveredCell, activeFootprint, activeRotation)
     const valid =
       cellsWithinBounds(gridInfo, cells) && cellsAreFree(gridInfo, cells, occupiedKeys)
     return { cells, valid }
   })()
 
   function handlePointerMove(event) {
-    if (!armedType) {
+    if (!isActive) {
       if (hoveredCell) setHoveredCell(null)
       return
     }
@@ -85,15 +98,17 @@ export default function GridFloor({ armedTypeId, onPlaced }) {
   }
 
   function handleClick(event) {
-    if (!armedType) return
+    if (!isActive) return
     event.stopPropagation()
     const anchor = worldPointToCell(gridInfo, event.point.x, event.point.z)
-    const success = placeFurniture(armedType.id, anchor)
+    const success = movingInstance
+      ? moveInstance(movingInstance.id, anchor)
+      : placeFurniture(armedType.id, anchor)
     if (success) {
       setHoveredCell(null)
-      onPlaced?.()
+      onDone?.()
     } else {
-      const cells = getOccupiedCells(anchor, armedType.footprint, 0)
+      const cells = getOccupiedCells(anchor, activeFootprint, activeRotation)
       setInvalidFlash(cells)
       if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current)
       flashTimeoutRef.current = setTimeout(() => setInvalidFlash(null), 550)
@@ -119,7 +134,7 @@ export default function GridFloor({ armedTypeId, onPlaced }) {
 
       {linesGeometry && (
         <lineSegments geometry={linesGeometry} raycast={noRaycast}>
-          <lineBasicMaterial color="#3d4147" transparent opacity={armedType ? 0.95 : 0.7} />
+          <lineBasicMaterial color="#3d4147" transparent opacity={isActive ? 0.95 : 0.7} />
         </lineSegments>
       )}
 

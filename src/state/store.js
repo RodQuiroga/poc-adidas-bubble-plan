@@ -10,7 +10,7 @@ import {
 
 // Todas las celdas ocupadas actualmente por mobiliario colocado (excluyendo,
 // opcionalmente, una instancia dada — usado al validar su propia rotación).
-function computeOccupiedKeys(placedFurniture, excludeId = null) {
+export function computeOccupiedKeys(placedFurniture, excludeId = null) {
   const keys = new Set()
   for (const item of placedFurniture) {
     if (item.id === excludeId) continue
@@ -87,6 +87,28 @@ export const useStore = create(
           placedFurniture: placedFurniture.map((f) =>
             f.id === id ? { ...f, rotation: nextRotation } : f
           ),
+        })
+        return true
+      },
+
+      // Reubica una instancia ya colocada a otra celda, conservando su tipo,
+      // rotación, categoría y capacidad. Es un atajo sobre "eliminar y volver
+      // a colocar": valida límites y celdas libres igual que placeFurniture,
+      // excluyendo las propias celdas actuales de la instancia (sección 8).
+      moveInstance: (id, anchor) => {
+        const { gridInfo, placedFurniture } = get()
+        const item = placedFurniture.find((f) => f.id === id)
+        const type = item && getFurnitureTypeById(item.typeId)
+        if (!gridInfo || !item || !type) return false
+
+        const cells = getOccupiedCells(anchor, type.footprint, item.rotation)
+        if (!cellsWithinBounds(gridInfo, cells)) return false
+
+        const occupiedKeys = computeOccupiedKeys(placedFurniture, id)
+        if (!cellsAreFree(gridInfo, cells, occupiedKeys)) return false
+
+        set({
+          placedFurniture: placedFurniture.map((f) => (f.id === id ? { ...f, anchor } : f)),
         })
         return true
       },

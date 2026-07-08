@@ -3,7 +3,7 @@ import { useStore } from '../state/store'
 import { getFurnitureTypeById } from '../data/furnitureCatalog'
 import { CATEGORIES } from '../data/categories'
 
-export default function PropertiesPanel() {
+export default function PropertiesPanel({ movingInstanceId, onStartMove, onCancelMove }) {
   const selectedId = useStore((s) => s.selectedId)
   const placedFurniture = useStore((s) => s.placedFurniture)
   const setCategory = useStore((s) => s.setCategory)
@@ -23,12 +23,21 @@ export default function PropertiesPanel() {
   }
 
   const type = getFurnitureTypeById(instance.typeId)
+  const isMovingThis = movingInstanceId === instance.id
 
   function handleRotate() {
     const ok = rotateInstance(instance.id)
     if (!ok) {
       setRotateBlocked(true)
       setTimeout(() => setRotateBlocked(false), 1500)
+    }
+  }
+
+  function handleToggleMove() {
+    if (isMovingThis) {
+      onCancelMove?.()
+    } else {
+      onStartMove?.(instance.id)
     }
   }
 
@@ -68,6 +77,13 @@ export default function PropertiesPanel() {
           <button type="button" className="btn" onClick={handleRotate}>
             Rotar 90°
           </button>
+          <button
+            type="button"
+            className={`btn${isMovingThis ? ' btn--active' : ''}`}
+            onClick={handleToggleMove}
+          >
+            {isMovingThis ? 'Cancelar' : 'Mover'}
+          </button>
           <button type="button" className="btn btn--danger" onClick={() => removeInstance(instance.id)}>
             Eliminar
           </button>
@@ -76,6 +92,11 @@ export default function PropertiesPanel() {
           <p className="properties__warning">
             No se puede rotar: no hay espacio libre para la nueva orientación.
           </p>
+        )}
+        {isMovingThis && (
+          <div className="placement-hint">
+            <p>Modo de movimiento activo: haz clic en una celda libre del piso para reubicar este mueble.</p>
+          </div>
         )}
       </div>
     </section>

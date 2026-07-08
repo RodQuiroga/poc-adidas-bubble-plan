@@ -245,6 +245,11 @@ select {
   background: transparent;
 }
 
+.btn--active {
+  background: var(--ink);
+  color: var(--surface);
+}
+
 .btn--danger {
   border-color: var(--danger);
   color: var(--danger);
@@ -296,8 +301,13 @@ select {
 
 .properties__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
+}
+
+.properties__actions .btn {
+  flex: 1 1 auto;
 }
 
 .properties__warning {

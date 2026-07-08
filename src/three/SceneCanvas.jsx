@@ -39,7 +39,7 @@ function CameraRig({ controlsRef }) {
   return null
 }
 
-export default function SceneCanvas({ armedTypeId, onPlaced }) {
+export default function SceneCanvas({ armedTypeId, movingInstanceId, onDone }) {
   const controlsRef = useRef(null)
 
   return (
@@ -58,7 +58,7 @@ export default function SceneCanvas({ armedTypeId, onPlaced }) {
       <Suspense fallback={null}>
         <StoreShell />
       </Suspense>
-      <GridFloor armedTypeId={armedTypeId} onPlaced={onPlaced} />
+      <GridFloor armedTypeId={armedTypeId} movingInstanceId={movingInstanceId} onDone={onDone} />
       <PlacedFurnitureLayer />
 
       <OrbitControls
