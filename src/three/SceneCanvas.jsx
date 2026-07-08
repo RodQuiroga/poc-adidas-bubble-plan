@@ -43,8 +43,9 @@ export default function SceneCanvas({ armedTypeId, onPlaced }) {
   const controlsRef = useRef(null)
 
   return (
-    <Canvas camera={{ position: [4, 4, 4], fov: 50, near: 0.01, far: 1000 }}>
-      <color attach="background" args={['#e9ecef']} />
+    <Canvas camera={{ position: [4, 4, 4], fov: 50, near: 0.01, far: 1000 }} gl={{ alpha: true }}>
+      {/* Sin color de fondo propio: el canvas queda transparente y se ve el
+          degradado radial oscuro definido en CSS sobre .scene-area. */}
       <ambientLight intensity={0.8} />
       <directionalLight position={[6, 10, 6]} intensity={1} />
       <directionalLight position={[-6, 6, -6]} intensity={0.4} />
