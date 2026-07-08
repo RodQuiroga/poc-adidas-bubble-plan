@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Loader } from '@react-three/drei'
 import SceneCanvas from './three/SceneCanvas'
+import BrandHeader from './components/BrandHeader'
 import CatalogPanel from './components/CatalogPanel'
 import PropertiesPanel from './components/PropertiesPanel'
 import CategoryLegend from './components/CategoryLegend'
@@ -14,6 +15,8 @@ export default function App() {
 
   return (
     <div className="app">
+      <BrandHeader />
+
       <aside className="sidebar sidebar--left">
         <CatalogPanel armedTypeId={armedTypeId} onArm={setArmedTypeId} />
         <PropertiesPanel />
