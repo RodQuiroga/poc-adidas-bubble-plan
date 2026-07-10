@@ -71,10 +71,10 @@ export function cellCenterWorld(gridInfo, row, col) {
   }
 }
 
-// Centro (en mundo) del área total ocupada por una instancia, usado para
-// posicionar el modelo y su marca de categoría cuando el footprint es > 1x1.
-export function occupiedAreaCenterWorld(gridInfo, anchor, footprint, rotation) {
-  const cells = getOccupiedCells(anchor, footprint, rotation)
+// Centro (en mundo) de una lista de celdas ya calculada — factorizado de
+// occupiedAreaCenterWorld para poder reusarlo con un subconjunto de celdas
+// (por ejemplo, solo la fila que toca el muro, ver PlacedFurnitureItem).
+export function areaCenterWorldFromCells(gridInfo, cells) {
   const rows = cells.map((c) => c.row)
   const cols = cells.map((c) => c.col)
   const minRow = Math.min(...rows)
@@ -88,6 +88,12 @@ export function occupiedAreaCenterWorld(gridInfo, anchor, footprint, rotation) {
     spanCols: maxCol - minCol + 1,
     spanRows: maxRow - minRow + 1,
   }
+}
+
+// Centro (en mundo) del área total ocupada por una instancia, usado para
+// posicionar el modelo y su marca de categoría cuando el footprint es > 1x1.
+export function occupiedAreaCenterWorld(gridInfo, anchor, footprint, rotation) {
+  return areaCenterWorldFromCells(gridInfo, getOccupiedCells(anchor, footprint, rotation))
 }
 
 // Convierte un punto del mundo (intersección de raycast sobre el piso) a la
