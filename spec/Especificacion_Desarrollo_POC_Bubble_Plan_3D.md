@@ -1,6 +1,6 @@
 # Especificación de Desarrollo — POC Bubble Plan Dinámico 3D
 > Documento técnico funcional para implementación completa por IA (Claude Code / agente de desarrollo)
-> Versión 2.0 — actualizado con assets 3D reales (.obj) y lógica de posicionamiento por cuadrícula
+> Versión 2.1 — actualizada post-implementación: mover mobiliario, identidad visual de marca (adidas), imágenes de catálogo, cuadrícula más grande, fondo oscuro y despliegue en GitHub Pages (ver sección 12 para el detalle de cada cambio)
 > Este documento describe **qué debe construirse y cómo debe comportarse**, no incluye código. La implementación queda a criterio del agente de desarrollo, siguiendo estas reglas.
 
 ---
@@ -37,7 +37,7 @@ Este es un reemplazo digital del proceso manual actual en PowerPoint (ver docume
 
 - Cargar el modelo 3D del cascarón de tienda (`.obj`) y mostrarlo como escenario fijo (no editable).
 - Detectar o definir el área del piso de ese modelo, y dibujar sobre ella una cuadrícula visual (líneas o celdas resaltadas) que indique dónde se puede colocar mobiliario.
-- Catálogo de **3 tipos de mobiliario** (archivos `.obj` ya generados), disponible en un panel lateral, cada uno representado al menos con su nombre (no es necesario un thumbnail 3D en la tarjeta del catálogo).
+- Catálogo de **3 tipos de mobiliario** (archivos `.obj` ya generados), disponible en un panel lateral, cada uno representado con su nombre y una imagen de referencia 2D (ver `iamges/` en la raíz del proyecto — no es un thumbnail 3D renderizado, sino una imagen fija provista para cada tipo de mueble).
 - Colocar una instancia de mobiliario haciendo clic sobre una celda libre de la cuadrícula del piso.
 - El mueble colocado debe **ajustarse automáticamente a la celda** (snap-to-grid): su posición final es siempre el centro (o esquina, a definir por el agente) de una celda, nunca una coordenada libre arbitraria.
 - No permitir colocar un mueble sobre una celda ya ocupada, ni sobre una celda que se superponga con un muro o la columna del modelo de tienda.
@@ -45,6 +45,7 @@ Este es un reemplazo digital del proceso manual actual en PowerPoint (ver docume
 - Asignar o reasignar la categoría de un mueble seleccionado, desde una lista predefinida de categorías.
 - Cada categoría tiene un color asociado; el mueble debe reflejar visualmente ese color una vez categorizado (ver sección 7.5 sobre cómo aplicar el color sin modificar el material original del `.obj`).
 - Rotar un mueble ya colocado, en incrementos fijos de 90°, para poder orientarlo según convenga (por ejemplo, que el frente de un rack quede mirando hacia el pasillo en vez de hacia el muro).
+- **Mover un mueble ya colocado a otra celda** (ver nota de cambio de alcance en sección 8, punto 5, y sección 12): desde el panel de propiedades, un botón "Mover" arma un modo de reubicación — el siguiente clic sobre una celda libre traslada ahí la instancia seleccionada, conservando su tipo, rotación, categoría y capacidad. Usa la misma validación de snap-to-grid, límites del piso y celdas libres/bloqueadas que la colocación inicial.
 - Eliminar un mueble colocado (libera la celda que ocupaba).
 - Tabla **"Share Category"**, recalculada automáticamente, que agrupa por categoría y muestra SKU, Piezas y una fila de Totales.
 - Leyenda de colores por categoría, siempre visible.
@@ -57,7 +58,7 @@ Este es un reemplazo digital del proceso manual actual en PowerPoint (ver docume
 - Edición del modelo de tienda (mover muros, cambiar tamaño) — el cascarón es fijo tal como se provee.
 - Importación de otros planos o modelos de tienda distintos al provisto.
 - Datos reales de inventario/SKU de Adidas — la capacidad de cada mueble se define con valores de ejemplo (mock data).
-- Arrastre libre o reposicionamiento manual de mobiliario ya colocado (para mover un mueble, se elimina y se vuelve a colocar) — la rotación sí está dentro de alcance (ver sección 2.1), pero el reposicionamiento libre no.
+- **Arrastre libre** (drag-and-drop en tiempo real) de mobiliario ya colocado — sigue fuera de alcance. *(Cambio respecto a la v2.0 de este documento: el reposicionamiento por clic — "eliminar y volver a colocar" — se reemplazó por un botón "Mover" dedicado que hace lo mismo en un paso y sin perder la categoría asignada; ver sección 2.1 y 12. Lo que sigue explícitamente fuera de alcance es el arrastre continuo del mueble con el mouse.)*
 - Multi-tienda, multi-plano o multi-piso.
 - Exportar a PDF/PPT (puede sugerirse como mejora futura, no se construye ahora).
 - Recorrido 3D en primera persona (walkthrough) — la cámara se mantiene en modo orbital/planta, sin modo "caminar".
@@ -78,6 +79,7 @@ Este es un reemplazo digital del proceso manual actual en PowerPoint (ver docume
 | Estilos | **CSS plano** (un único archivo de estilos) | Evitar dependencias innecesarias en una POC |
 | Persistencia | `localStorage` (nativo del navegador) | No requiere backend |
 | Modelos 3D | Archivos `.obj` (y opcionalmente `.mtl` si el asset incluye materiales/colores propios) | Formato en el que ya vienen entregados los 4 modelos |
+| Tipografía | **Poppins** (Google Fonts, vía `<link>` en `index.html`) | Aproximación libre a la tipografía de marca de adidas (ver sección 7.7); no requiere alojar archivos de fuente propios |
 
 **No usar:** TypeScript, Redux, Next.js, Tailwind, backend de ningún tipo, base de datos, autenticación. Mantener el proyecto en un único paquete front-end desplegable como sitio estático.
 
@@ -87,9 +89,10 @@ Este es un reemplazo digital del proceso manual actual en PowerPoint (ver docume
 
 Aplicación de una sola página (SPA), sin rutas, sin backend. Todo el estado vive en memoria (Zustand) y se sincroniza a `localStorage`.
 
-La pantalla se organiza en cuatro zonas:
+La pantalla se organiza en cinco zonas *(la franja de marca se agregó después de la v2.0 de este documento — ver sección 7.7 y 12)*:
 
-- **Panel lateral izquierdo:** catálogo de los 3 muebles disponibles y el panel de propiedades del mueble seleccionado (con el selector de categoría y el control de rotación).
+- **Franja superior (ancho completo):** header de marca con el wordmark "adidas", el logo de 3 franjas y el título de la aplicación.
+- **Panel lateral izquierdo:** catálogo de los 3 muebles disponibles y el panel de propiedades del mueble seleccionado (con el selector de categoría, el control de rotación y el control de movimiento).
 - **Zona central:** la escena 3D — el modelo de tienda cargado, la cuadrícula de posicionamiento sobre su piso, y los muebles ya colocados. Con controles de cámara orbital (rotar/zoom con mouse).
 - **Panel lateral derecho:** la tabla "Share Category", recalculada en tiempo real.
 - **Panel inferior (ancho completo):** la leyenda de categorías, dispuesta como una franja horizontal en la parte de abajo de la pantalla, siempre visible.
@@ -108,7 +111,9 @@ Representa el espacio físico de la tienda: un piso rectangular, dos muros perim
 
 **Uso en la aplicación:** se carga una única vez como escenario de fondo, fijo y no interactivo (no se puede seleccionar, mover ni eliminar). Sobre el área de su piso se dibuja la cuadrícula de posicionamiento (ver sección 8).
 
-**Consideración importante para el agente de desarrollo:** el tamaño real del piso (sus dimensiones en el espacio 3D) debe leerse del propio modelo `.obj` (calculando su caja delimitadora / bounding box) en vez de asumir un tamaño fijo de antemano, ya que el agente no conoce a priori las unidades exactas con las que fue exportado el archivo. La cuadrícula debe generarse dinámicamente en función de ese tamaño real, dividiendo el piso en un número razonable de celdas cuadradas (por ejemplo, buscando un tamaño de celda que resulte en algo entre 8×6 y 14×10 celdas aproximadamente, priorizando que las celdas se vean proporcionadas y utilizables para colocar los muebles del catálogo).
+**Consideración importante para el agente de desarrollo:** el tamaño real del piso (sus dimensiones en el espacio 3D) debe leerse del propio modelo `.obj` (calculando su caja delimitadora / bounding box) en vez de asumir un tamaño fijo de antemano, ya que el agente no conoce a priori las unidades exactas con las que fue exportado el archivo. La cuadrícula debe generarse dinámicamente en función de ese tamaño real, dividiendo el piso en un número razonable de celdas cuadradas.
+
+> **Cambio respecto a la v2.0 de este documento:** el rango original sugerido (celdas que resulten en algo entre 8×6 y 14×10) se ajustó a pedido explícito para que las celdas —y por lo tanto el mobiliario, cuya escala se deriva del tamaño de celda— se vean el doble de grandes. El objetivo actual es de aproximadamente 6 celdas en el eje más largo del piso (y entre 3 y 5 en el eje corto, según la proporción real), cubriendo la misma área total de piso con celdas de mayor tamaño. Ver `src/utils/grid.js`, función `computeGridDimensions`.
 
 ### 5.2 Catálogo de 3 muebles
 
@@ -159,6 +164,7 @@ El estado también debe registrar cuál instancia de mobiliario está actualment
 - Debe calcular el área de piso de ese modelo y dibujar sobre ella una cuadrícula visible (líneas finas o celdas ligeramente delineadas), suficientemente clara para que el usuario entienda dónde puede hacer clic para colocar mobiliario.
 - La cámara debe permitir rotar y hacer zoom con el mouse (vista orbital), partiendo de un ángulo elevado tipo planta/isométrico que muestre bien tanto el piso como los muros.
 - Debe incluir iluminación suficiente para que los modelos `.obj` (que probablemente no traen textura, ver nota abajo) se puedan apreciar con volumen y sombreado, sin necesidad de configurar iluminación fotorrealista.
+- **Fondo de la escena:** degradado radial oscuro (gris medio en el centro hacia gris más oscuro en los bordes), a pedido explícito — no un color plano claro. Se implementa con un fondo CSS detrás de un canvas con `alpha: true` (sin color de fondo propio en la escena de three.js), en vez de un color de fondo de Three.js, para poder usar un gradiente en vez de un color sólido.
 
 > **Nota sobre materiales:** los modelos de referencia (ver imágenes) están renderizados en tonos grises/neutros sin textura de marca. Es razonable que el agente de desarrollo aplique un material simple (color sólido gris o similar) a los modelos si el archivo `.obj` no trae su propio material embebido, priorizando que la escena se vea limpia y legible sobre la fidelidad fotorrealista.
 
@@ -172,8 +178,9 @@ El estado también debe registrar cuál instancia de mobiliario está actualment
 ### 7.3 Panel de propiedades (panel lateral)
 
 - Si no hay ningún mueble seleccionado, debe mostrar un mensaje indicando que se debe seleccionar un mueble en el plano para ver sus propiedades.
-- Si hay un mueble seleccionado, debe mostrar: su tipo/nombre, su capacidad de SKU y piezas (de solo lectura — no editable en esta POC), un selector para asignar o cambiar su categoría, un control para **rotarlo en pasos de 90°** (por ejemplo, un botón "Rotar" que avance 0° → 90° → 180° → 270° → 0° en cada clic, o dos botones de rotación en sentido horario/antihorario — a criterio del agente), y una opción para eliminarlo del plano.
+- Si hay un mueble seleccionado, debe mostrar: su tipo/nombre, su capacidad de SKU y piezas (de solo lectura — no editable en esta POC), un selector para asignar o cambiar su categoría, un control para **rotarlo en pasos de 90°** (por ejemplo, un botón "Rotar" que avance 0° → 90° → 180° → 270° → 0° en cada clic, o dos botones de rotación en sentido horario/antihorario — a criterio del agente), un botón **"Mover"** (ver cambio de alcance en sección 8, punto 5) y una opción para eliminarlo del plano.
 - El giro debe reflejarse de inmediato en la escena 3D al aplicarse, sin necesidad de confirmar ni recargar nada.
+- **Botón "Mover" (agregado post v2.0):** al presionarlo, arma un modo de reubicación para la instancia seleccionada (mutuamente excluyente con el modo de colocación del catálogo) y el botón cambia a "Cancelar" mientras ese modo está activo. El siguiente clic sobre una celda libre del piso reubica el mueble ahí y el botón vuelve a su estado normal; un clic sobre una celda inválida se rechaza igual que en la colocación inicial (ver sección 7.2), sin salir del modo de movimiento. Si el usuario selecciona otro mueble mientras el modo está activo, se cancela automáticamente.
 
 ### 7.4 Leyenda de categorías (panel inferior, ancho completo)
 
@@ -201,6 +208,16 @@ La tabla debe recalcularse automáticamente cada vez que cambie el conjunto de m
 - Las categorías que no tengan ningún mueble asignado actualmente **no deben generar un bloque vacío** en la tabla — solo se muestran las categorías con al menos un mueble categorizado.
 - Es deseable (no obligatorio) que el encabezado de cada bloque de categoría use el color asociado a esa categoría (o una variante/tono del mismo) como referencia visual adicional que conecte la tabla con la leyenda y con los muebles pintados en la escena — reforzando que es la misma información vista desde tres lugares distintos.
 
+### 7.7 Identidad visual de marca (agregado post v2.0)
+
+A pedido explícito, el "chrome" de la interfaz (header, paneles, botones, tipografía, encabezados de sección) adopta la línea gráfica de adidas — no así los colores de categoría del bubble plan, que se mantienen sin cambios porque codifican información de negocio, no identidad de marca:
+
+- **Header de marca**, franja superior de ancho completo (ver sección 4): wordmark "adidas" en Poppins bold + logo de 3 franjas (SVG con path propio, no un asset de imagen) + título "Bubble Plan 3D".
+- **Paleta de UI:** blanco y negro de alto contraste (fondo blanco, texto/bordes negros), sin colores de acento genéricos. Los colores de categoría (sección 6.1), los overlays de celda (verde/rojo de validación, rojo de bloqueado) y los estados de alerta (rotación rechazada, etc.) quedan fuera de este cambio — siguen usando sus propios colores funcionales.
+- **Tipografía:** Poppins (ver sección 3) en toda la interfaz; encabezados de sección y botones en mayúsculas con tracking.
+- **Botones:** borde negro de 1.5px, texto en mayúsculas; al pasar el mouse (o al estar en un estado "activo", como el botón Mover mientras está armado) se invierten a fondo negro/texto blanco. El botón de eliminar mantiene un acento rojo de alerta.
+- El fondo de la escena 3D (sección 7.1) y el tamaño de cuadrícula (sección 5.1) no forman parte de esta identidad de marca — son ajustes visuales independientes pedidos por separado.
+
 ---
 
 ## 8. Lógica de posicionamiento y ajuste a cuadrícula (snap-to-grid)
@@ -211,7 +228,7 @@ Este es el comportamiento más importante de la POC y debe implementarse con cui
 2. Cada celda de la cuadrícula representa una posición discreta y válida donde puede colocarse un mueble — no existen posiciones "intermedias" entre celdas.
 3. Cuando el usuario hace clic dentro de la escena estando en modo de colocación, la aplicación debe traducir el punto de clic (en el espacio 3D) a la celda de cuadrícula más cercana, y colocar ahí el mueble — el mueble nunca debe quedar en una posición libre/arbitraria ni "flotando" fuera de la cuadrícula.
 4. Las celdas que se superpongan con los muros o la columna del modelo de tienda deben quedar excluidas como posiciones válidas.
-5. Una vez colocado, un mueble no se puede arrastrar libremente ni reposicionar por el usuario en esta POC — para moverlo, el flujo esperado es eliminarlo y volver a colocarlo (esto simplifica considerablemente el desarrollo y es aceptable dado que se trata de una prueba de concepto).
+5. **(Cambio respecto a la v2.0 de este documento)** Un mueble no se puede **arrastrar libremente** con el mouse. Pero sí se puede **mover** a otra celda mediante el botón "Mover" del panel de propiedades (sección 7.3): arma un modo de reubicación equivalente a "eliminar y volver a colocar", solo que en un paso y sin perder la categoría ya asignada. El destino pasa por exactamente la misma validación que una colocación nueva (traducción de clic a celda más cercana, límites del piso, celdas libres, exclusión de muros/columna) — la única diferencia es que las celdas actualmente ocupadas por la instancia que se está moviendo no cuentan como "ocupadas" contra sí misma.
 6. Un mueble ya colocado **sí puede rotarse** en incrementos fijos de 90° sobre el eje vertical, sin cambiar de celda. Si el mueble ocupa más de una celda (footprint no cuadrado, por ejemplo 1×2), el agente de desarrollo debe considerar que al rotarlo 90° el área que ocupa también rota (una huella de 1 columna × 2 filas pasa a ser 2 columnas × 1 fila) — la aplicación debe validar que las celdas resultantes sigan libres y dentro del piso antes de aplicar la rotación; si no es posible, la rotación se rechaza y el mueble conserva su orientación anterior.
 
 ---
@@ -222,6 +239,7 @@ Este es el comportamiento más importante de la POC y debe implementarse con cui
 - **Navegador objetivo:** Chrome/Edge recientes (no se requiere soporte legacy).
 - **Rendimiento:** con solo 3 tipos de mueble, un modelo de tienda simple y una cuadrícula pequeña, no se esperan problemas de performance; no es necesario optimizar la carga de modelos para esta POC.
 - **Sin backend:** el proyecto debe poder desplegarse como sitio 100% estático (ej. Vercel, Netlify, GitHub Pages), sin variables de entorno ni servicios externos.
+- **Despliegue implementado (agregado post v2.0):** GitHub Pages vía GitHub Actions (`.github/workflows/deploy.yml`), que builda y publica en cada push a `main`. Como GitHub Pages sirve el sitio bajo una subruta (`https://<usuario>.github.io/<repo>/`) y no en la raíz del dominio, `vite.config.js` toma un `base` configurable por variable de entorno (`VITE_BASE_PATH`, seteada por el workflow) y las rutas a los `.obj` en el código usan `import.meta.env.BASE_URL` en vez de rutas absolutas — así el mismo build funciona tanto en local como en Pages. Requiere el paso manual (una sola vez, vía la UI de GitHub) de activar "Settings → Pages → Source → GitHub Actions" en el repositorio.
 
 ---
 
@@ -241,6 +259,7 @@ La POC se considera completa cuando:
 10. La tabla Share Category se actualiza automáticamente y refleja correctamente los totales de SKU y Piezas por categoría, más el total global.
 11. Al recargar la página, el estado del plano se mantiene (gracias a persistencia local).
 12. No hay errores en consola durante el flujo normal de uso.
+13. *(Agregado post v2.0)* Un mueble colocado se puede mover a otra celda libre desde el botón "Mover" del panel de propiedades, conservando su categoría, capacidad y rotación; un intento de mover a una celda ocupada o bloqueada se rechaza y el mueble permanece en su celda original.
 
 ---
 
@@ -249,5 +268,19 @@ La POC se considera completa cuando:
 - Priorizar que **todo funcione de punta a punta con lo mínimo indispensable** antes de pulir estética. Esta es una POC para "vender una idea" internamente, no un producto productivo.
 - Los 4 archivos `.obj` (cascarón de tienda + 3 muebles) deben tratarse como insumos ya definidos — no se debe pedir que se regeneren ni rediseñen, solo integrarlos y ajustarlos técnicamente (escala, orientación, materiales básicos) según sea necesario para que encajen correctamente en la escena.
 - Si algún detalle visual no está especificado (color exacto de fondo, tipografía de la tabla, estilo exacto de la cuadrícula), tomar decisiones simples y razonables sin bloquear el desarrollo.
-- No implementar nada de la sección 2.2 ("Fuera de alcance") aunque parezca una mejora sencilla — mantener el alcance acotado es un requisito explícito de negocio (ver Informe de Reunión: "no es el producto final, sino una prueba pequeña y acotada").
+- No implementar nada de la sección 2.2 ("Fuera de alcance") aunque parezca una mejora sencilla — mantener el alcance acotado es un requisito explícito de negocio (ver Informe de Reunión: "no es el producto final, sino una prueba pequeña y acotada"). *Excepción ya implementada: el botón "Mover" (sección 2.1, 7.3 y 8) se agregó a pedido explícito y puntual del stakeholder después de la v2.0 de este documento — no se debe interpretar como una habilitación general para construir el resto de la sección 2.2 sin que se pida explícitamente.*
 - Todo el copy visible en la interfaz (labels, botones, tabla) debe estar en **español**.
+
+---
+
+## 12. Registro de cambios posteriores a la v2.0
+
+Cambios realizados durante la implementación a pedido explícito del stakeholder, posteriores a la versión 2.0 de este documento y no contemplados en su redacción original. Se listan acá para que este documento refleje el estado real de la POC; el detalle de cada uno está en la sección correspondiente referenciada.
+
+1. **Botón "Mover" mobiliario** (secciones 2.1, 2.2, 7.3, 8, 10) — reubicación de una instancia ya colocada a otra celda, sin pasar por eliminar + volver a colocar. Extiende el alcance original, que solo contemplaba rotación como forma de reajuste post-colocación.
+2. **Imágenes de referencia en el catálogo** (sección 2.1) — cada tarjeta del catálogo de mobiliario muestra una imagen 2D (carpeta `iamges/` en la raíz del proyecto), no solo el nombre como decía la v2.0.
+3. **Identidad visual de marca adidas** (secciones 3, 4, 7.7) — header con wordmark y logo, tipografía Poppins, paleta blanco/negro para el chrome de la UI. No afecta los colores funcionales (categorías, validaciones).
+4. **Cuadrícula el doble de grande** (sección 5.1) — el rango de celdas objetivo se redujo a la mitad (celdas más grandes cubriendo la misma área de piso), reemplazando el rango 8×6–14×10 sugerido originalmente.
+5. **Fondo de escena oscuro** (sección 7.1) — degradado radial gris oscuro en vez de un color plano claro.
+6. **Despliegue en GitHub Pages** (sección 9) — implementación concreta vía GitHub Actions, con manejo de subruta base para que los assets `.obj` resuelvan correctamente.
+7. **Corrección de mapeo de modelos:** los archivos `.obj` de "Exhibidor de calzado" e "Isla doble de racks" estaban intercambiados en la implementación inicial (cada uno cargaba el modelo del otro); se corrigió para que cada tipo cargue su modelo real. No es un cambio de spec, sino un bug fix — se documenta acá porque no había una referencia explícita de qué archivo correspondía a qué mueble más allá de la descripción visual de la sección 5.2.

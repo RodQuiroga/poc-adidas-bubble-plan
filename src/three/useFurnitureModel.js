@@ -40,6 +40,11 @@ function prepareTemplate(rawObject, cellSize, footprint) {
     scale,
     // Posición local para centrar el modelo en X/Z y apoyar su base en y=0.
     localPosition: [-centerX * scale, -bbox.min.y * scale, -centerZ * scale],
+    // Medio-espesor real (ya escalado) a lo largo del eje "profundidad" (Z
+    // local, el que corresponde a footprint.rows a rotación 0°) — lo usa el
+    // mobiliario de pared para pegar su cara trasera contra el muro en vez
+    // de quedar centrado en medio de la celda (ver PlacedFurnitureItem).
+    halfDepth: ((bbox.max.z - bbox.min.z) * scale) / 2,
   }
   rawObject.userData.__prepared = prepared
   return prepared

@@ -55,7 +55,7 @@ export default function PropertiesPanel({ movingInstanceId, onStartMove, onCance
         </div>
         <div className="properties__row">
           <span className="properties__label">Rotación</span>
-          <span>{instance.rotation}°</span>
+          <span>{instance.rotation}°{type.wallMounted ? ' (automática, contra el muro)' : ''}</span>
         </div>
 
         <label className="properties__row properties__row--field">
@@ -74,9 +74,11 @@ export default function PropertiesPanel({ movingInstanceId, onStartMove, onCance
         </label>
 
         <div className="properties__actions">
-          <button type="button" className="btn" onClick={handleRotate}>
-            Rotar 90°
-          </button>
+          {!type.wallMounted && (
+            <button type="button" className="btn" onClick={handleRotate}>
+              Rotar 90°
+            </button>
+          )}
           <button
             type="button"
             className={`btn${isMovingThis ? ' btn--active' : ''}`}

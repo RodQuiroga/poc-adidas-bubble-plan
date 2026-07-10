@@ -3,7 +3,7 @@ import { Clone } from '@react-three/drei'
 import { useStore } from '../state/store'
 import { getFurnitureTypeById } from '../data/furnitureCatalog'
 import { getCategoryById, NEUTRAL_COLOR } from '../data/categories'
-import { occupiedAreaCenterWorld, floorLayerY, FLOOR_LAYERS } from '../utils/grid'
+import { occupiedAreaCenterWorld, floorLayerY, FLOOR_LAYERS, getWallOffset } from '../utils/grid'
 import useFurnitureModel from './useFurnitureModel'
 
 const noRaycast = () => null
@@ -13,7 +13,7 @@ export default function PlacedFurnitureItem({ instance }) {
   const selectedId = useStore((s) => s.selectedId)
   const selectInstance = useStore((s) => s.selectInstance)
   const type = getFurnitureTypeById(instance.typeId)
-  const { template, scale, localPosition } = useFurnitureModel(instance.typeId)
+  const { template, scale, localPosition, halfDepth } = useFurnitureModel(instance.typeId)
 
   const area = occupiedAreaCenterWorld(gridInfo, instance.anchor, type.footprint, instance.rotation)
   const category = instance.categoryId ? getCategoryById(instance.categoryId) : null
@@ -23,6 +23,28 @@ export default function PlacedFurnitureItem({ instance }) {
   const markerDepth = area.spanRows * gridInfo.cellSize
   const markerY = floorLayerY(gridInfo, FLOOR_LAYERS.CATEGORY_MARKER)
   const highlightY = floorLayerY(gridInfo, FLOOR_LAYERS.SELECTION_HIGHLIGHT)
+
+  // El marcador de categoría representa la(s) celda(s) ocupada(s) y queda
+  // centrado en ellas sin cambios. El modelo 3D, en cambio, si es mobiliario
+  // de pared, se corre desde el centro de su huella hasta pegar su cara
+  // trasera contra el muro contiguo — si no, quedaba flotando a mitad de
+  // celda con espacio libre de sobra de los dos lados. La dirección se toma
+  // de la instancia (no se recalcula desde anchor: para muros "sur"/"este"
+  // el anchor queda del lado de la sala, no del lado del muro — ver
+  // resolveWallAnchor en utils/grid.js y store.js).
+  let modelX = area.x
+  let modelZ = area.z
+  if (type.wallMounted && instance.wallDirection) {
+    const margin = gridInfo.cellSize * 0.02
+    // La profundidad ocupada contra el muro es footprint.rows celdas (el eje
+    // angosto/trasero a rotación 0°), sin importar a qué rotación final haya
+    // quedado el mueble.
+    const depthWorldSize = type.footprint.rows * gridInfo.cellSize
+    const distance = Math.max(depthWorldSize / 2 - halfDepth - margin, 0)
+    const { dx, dz } = getWallOffset(instance.wallDirection, distance)
+    modelX += dx
+    modelZ += dz
+  }
 
   function handleSelect(event) {
     event.stopPropagation()
@@ -43,7 +65,7 @@ export default function PlacedFurnitureItem({ instance }) {
         <meshBasicMaterial color={markerColor} />
       </mesh>
 
-      <group position={[area.x, area.y, area.z]} rotation={[0, THREE.MathUtils.degToRad(instance.rotation), 0]}>
+      <group position={[modelX, area.y, modelZ]} rotation={[0, THREE.MathUtils.degToRad(instance.rotation), 0]}>
         <Clone object={template} scale={scale} position={localPosition} />
       </group>
     </group>

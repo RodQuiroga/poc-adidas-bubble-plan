@@ -4,7 +4,7 @@ import { useLoader } from '@react-three/fiber'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { useStore } from '../state/store'
 import { STORE_SHELL_MODEL_PATH } from '../data/furnitureCatalog'
-import { cellKey, computeGridDimensions } from '../utils/grid'
+import { cellKey, computeGridDimensions, computeWallCells } from '../utils/grid'
 
 const SHELL_COLOR = '#aeb4bd'
 // Fracción de la altura total del cascarón usada como tolerancia para decidir
@@ -116,6 +116,9 @@ export default function StoreShell() {
       originZ,
       floorY,
       blocked,
+      // Subconjunto de "blocked" que son tramos de muro (no la columna aislada)
+      // — usado para orientar automáticamente el mobiliario de pared.
+      wallCells: computeWallCells(blocked),
     }
   }, [preparedObject])
 
