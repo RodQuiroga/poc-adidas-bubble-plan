@@ -10,6 +10,10 @@ const SHELL_COLOR = '#aeb4bd'
 // Fracción de la altura total del cascarón usada como tolerancia para decidir
 // si un impacto de raycast corresponde al piso (bajo) o a un muro/columna (alto).
 const FLOOR_HEIGHT_TOLERANCE_RATIO = 0.12
+// Corre toda la cuadrícula "hacia adelante" (alejándola del muro del fondo,
+// hacia el lado abierto/entrada de la tienda) — pedido para que no arranque
+// pegada al fondo. Se expresa en fracción de celda, no en unidades absolutas.
+const GRID_FORWARD_OFFSET_RATIO = 0.1
 
 // Determina, para cada celda de la cuadrícula, si está libre (piso) o bloqueada
 // por un muro/columna, lanzando rayos verticales contra la geometría real del
@@ -24,7 +28,8 @@ const FLOOR_HEIGHT_TOLERANCE_RATIO = 0.12
 function computeBlockedCells(object3d, gridDims, bbox) {
   const { cols, rows, cellSize } = gridDims
   const originX = bbox.min.x + ((bbox.max.x - bbox.min.x) - cols * cellSize) / 2
-  const originZ = bbox.min.z + ((bbox.max.z - bbox.min.z) - rows * cellSize) / 2
+  const originZ =
+    bbox.min.z + ((bbox.max.z - bbox.min.z) - rows * cellSize) / 2 + cellSize * GRID_FORWARD_OFFSET_RATIO
   const totalHeight = Math.max(bbox.max.y - bbox.min.y, 1e-6)
   const rayOriginY = bbox.max.y + totalHeight + 0.1
   const tolerance = totalHeight * FLOOR_HEIGHT_TOLERANCE_RATIO
